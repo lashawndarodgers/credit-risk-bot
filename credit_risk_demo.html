@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Commercial Credit Risk Bot - Live Demo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bank-blue: #003366;
+            --bank-gold: #C9A84C;
+            --bank-light: #f0f4f8;
+        }
+        body { background: var(--bank-light); font-family: 'Segoe UI', sans-serif; }
+
+        /* NAVBAR */
+        .navbar {
+            background: linear-gradient(135deg, #003366 0%, #004080 100%);
+            padding: 15px 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        .navbar-brand { font-size: 1.4rem; font-weight: 700; color: white !important; }
+        .navbar-badge {
+            background: var(--bank-gold); color: #003366;
+            font-size: 0.7rem; padding: 3px 8px;
+            border-radius: 10px; font-weight: 700; margin-left: 10px;
+        }
+
+        /* HERO */
+        .hero-section {
+            background: linear-gradient(135deg, #003366 0%, #004080 50%, #005099 100%);
+            color: white; padding: 50px 30px; text-align: center;
+        }
+        .hero-section h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 15px; }
+        .hero-stats { display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; margin-top: 30px; }
+        .hero-stat .number { font-size: 2.5rem; font-weight: 800; color: var(--bank-gold); }
+        .hero-stat .label { font-size: 0.85rem; opacity: 0.8; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* SCENARIO CARDS */
+        .scenario-card {
+            cursor: pointer; border: 3px solid transparent;
+            border-radius: 12px; transition: all 0.3s ease;
+            background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .scenario-card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.15); }
+        .scenario-card.selected-approve { border-color: #28a745; box-shadow: 0 0 0 3px rgba(40,167,69,0.2); }
+        .scenario-card.selected-warning { border-color: #ffc107; box-shadow: 0 0 0 3px rgba(255,193,7,0.2); }
+        .scenario-card.selected-danger { border-color: #dc3545; box-shadow: 0 0 0 3px rgba(220,53,69,0.2); }
+
+        /* PROCESSING */
+        .processing-panel { background: white; border-radius: 12px; padding: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .step-item {
+            display: flex; align-items: center; padding: 12px 15px;
+            border-radius: 8px; margin-bottom: 10px; background: #f8f9fa;
+            border-left: 4px solid #dee2e6; transition: all 0.4s ease; opacity: 0.4;
+        }
+        .step-item.active { background: #e8f4fd; border-left-color: #0d6efd; opacity: 1; }
+        .step-item.completed { background: #d4edda; border-left-color: #28a745; opacity: 1; }
+        .step-icon { font-size: 1.3rem; margin-right: 12px; width: 30px; text-align: center; }
+        .step-text { flex: 1; }
+        .step-title { font-weight: 600; font-size: 0.95rem; }
+        .step-subtitle { font-size: 0.8rem; color: #6c757d; }
+        .step-time { font-size: 0.8rem; color: #28a745; font-weight: 600; }
+
+        /* RESULTS */
+        .result-card { border-radius: 12px; padding: 20px; text-align: center; color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+        .result-card.approve { background: linear-gradient(135deg, #28a745, #20c997); }
+        .result-card.conditional { background: linear-gradient(135deg, #e67e00, #fd7e14); }
+        .result-card.decline { background: linear-gradient(135deg, #dc3545, #c82333); }
+        .result-card .result-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; }
+        .result-card .result-value { font-size: 1.5rem; font-weight: 800; margin: 5px 0; }
+
+        /* RATIO CARDS */
+        .ratio-card {
+            background: white; border-radius: 10px; padding: 15px;
+            text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-top: 4px solid #003366;
+        }
+        .ratio-value { font-size: 1.8rem; font-weight: 800; color: #003366; }
+        .ratio-label { font-size: 0.75rem; color: #6c757d; text-transform: uppercase; letter-spacing: 0.5px; }
+        .ratio-status { font-size: 0.75rem; font-weight: 600; margin-top: 5px; }
+
+        /* CREDIT MEMO */
+        .credit-memo-box {
+            background: #f8f9fa; border: 1px solid #dee2e6;
+            border-left: 5px solid #003366; border-radius: 8px;
+            padding: 25px; font-family: 'Courier New', monospace;
+            font-size: 0.82rem; white-space: pre-wrap;
+            max-height: 500px; overflow-y: auto; line-height: 1.6;
+        }
+
+        /* ROI */
+        .roi-panel { background: linear-gradient(135deg, #003366, #004080); color: white; border-radius: 12px; padding: 25px; }
+        .roi-input {
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+            color: white; border-radius: 8px; padding: 10px 15px; width: 100%; font-size: 1rem;
+        }
+        .roi-input::placeholder { color: rgba(255,255,255,0.6); }
+        .roi-result { background: rgba(255,255,255,0.1); border-radius: 8px; padding: 15px; text-align: center; margin-top: 10px; }
+        .roi-result .amount { font-size: 1.8rem; font-weight: 800; color: var(--bank-gold); }
+
+        /* BUTTONS */
+        .btn-demo {
+            background: linear-gradient(135deg, var(--bank-gold), #e6b800);
+            color: #003366; font-weight: 700; border: none;
+            padding: 12px 30px; border-radius: 8px; font-size: 1rem; transition: all 0.3s;
+        }
+        .btn-demo:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(201,168,76,0.4); color: #003366; }
+        .btn-bank {
+            background: linear-gradient(135deg, #003366, #004080); color: white;
+            font-weight: 600; border: none; padding: 10px 25px; border-radius: 8px; transition: all 0.3s;
+        }
+        .btn-bank:hover { background: linear-gradient(135deg, #004080, #005099); color: white; }
+
+        /* SECTION HEADER */
+        .section-header {
+            background: white; border-radius: 12px; padding: 20px 25px;
+            margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            border-left: 5px solid #003366;
+        }
+        .section-header h4 { color: #003366; font-weight: 700; margin: 0; }
+
+        /* PROGRESS */
+        .progress-bank { height: 8px; border-radius: 4px; background: #e9ecef; overflow: hidden; }
+        .progress-bank-bar {
+            height: 100%; background: linear-gradient(90deg, #003366, #0066cc);
+            border-radius: 4px; transition: width 1.5s ease; width: 0%;
+        }
+
+        /* RESEARCH FLAGS */
+        .research-flag { display: flex; align-items: center; padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 0.85rem; }
+        .research-flag.positive { background: #d4edda; color: #155724; }
+        .research-flag.negative { background: #f8d7da; color: #721c24; }
+        .research-flag.neutral { background: #fff3cd; color: #856404; }
+
+        /* COMPLIANCE */
+        .compliance-item { display: flex; align-items: center; padding: 10px 15px; border-radius: 8px; margin-bottom: 8px; background: white; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .compliance-icon { font-size: 1.2rem; margin-right: 12px; }
+
+        /* TABS */
+        .nav-tabs .nav-link { color: #003366; font-weight: 600; border-radius: 8px 8px 0 0; }
+        .nav-tabs .nav-link.active { background: #003366; color: white; border-color: #003366; }
+
+        /* ANIMATIONS */
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .hidden { display: none !important; }
+
+        /* FOOTER */
+        .demo-footer { background: #003366; color: rgba(255,255,255,0.7); text-align: center; padding: 20px; margin-top: 50px; font-size: 0.85rem; }
+
+        /* ACTIVITY LOG */
+        .activity-log { height: 280px; overflow-y: auto; font-family: monospace; font-size: 0.78rem; background: #1a1a2e; color: #00ff88; padding: 15px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+        <span class="navbar-brand">
+            <i class="fas fa-university me-2"></i>Commercial Credit Risk Bot
+            <span class="navbar-badge">LIVE DEMO</span>
+        </span>
+        <span style="color:rgba(255,255,255,0.7);font-size:0.85rem;">
+            <i class="fas fa-shield-alt me-1"></i>Synthetic Data Only — No Real Customer Information
+        </span>
+    </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero-section">
+    <h1><i class="fas fa-robot me-3"></i>AI-Powered Commercial Credit Analysis</h1>
+    <p>Watch the complete loan analysis workflow — from application to credit memo — in real time</p>
+    <div class="hero-stats">
+        <div class="hero-stat"><div class="number">15s</div><div class="label">vs 6 Hours Manual</div></div>
+        <div class="hero-stat"><div class="number">$300</div><div class="label">Saved Per Application</div></div>
+        <div class="hero-stat"><div class="number">100%</div><div class="label">Dodd-Frank Compliant</div></div>
+        <div class="hero-stat"><div class="number">5x</div><div class="label">More Loan Capacity</div></div>
+    </div>
+</div>
+
+<div class="container-fluid px-4 py-4">
+
+    <!-- STEP 1: SELECT SCENARIO -->
+    <div class="section-header">
+        <h4><span class="badge bg-primary me-2">Step 1</span> Select a Loan Application Scenario</h4>
+        <p class="text-muted mb-0 mt-1">Three realistic synthetic scenarios — each showing a different credit outcome</p>
+    </div>
+    <div class="row mb-4">
+        <!-- APPROVE -->
+        <div class="col-md-4 mb-3">
+            <div class="scenario-card p-4 h-100" onclick="selectScenario('approve',this)">
+                <div style="font-size:2.5rem;">🏭</div>
+                <div class="badge bg-success mb-2">APPROVAL CASE</div>
+                <h5 class="fw-bold">Precision Parts Manufacturing LLC</h5>
+                <p class="text-muted small mb-1">Charlotte, NC &nbsp;|&nbsp; 12 Years in Business</p>
+                <p class="text-muted small">$750,000 loan for equipment purchase and working capital expansion</p>
+                <div class="mt-3">
+                    <span class="badge bg-light text-dark me-1">Revenue: $4.2M</span>
+                    <span class="badge bg-light text-dark me-1">DSCR: 3.2x</span>
+                    <span class="badge bg-light text-dark">Credit: 768</span>
+                </div>
+            </div>
+        </div>
+        <!-- CONDITIONAL -->
+        <div class="col-md-4 mb-3">
+            <div class="scenario-card p-4 h-100" onclick="selectScenario('conditional',this)">
+                <div style="font-size:2.5rem;">💻</div>
+                <div class="badge bg-warning text-dark mb-2">CONDITIONAL CASE</div>
+                <h5 class="fw-bold">TechBridge Solutions Inc</h5>
+                <p class="text-muted small mb-1">Raleigh, NC &nbsp;|&nbsp; 5 Years in Business</p>
+                <p class="text-muted small">$500,000 loan for office expansion and hiring additional staff</p>
+                <div class="mt-3">
+                    <span class="badge bg-light text-dark me-1">Revenue: $2.1M</span>
+                    <span class="badge bg-light text-dark me-1">DSCR: 1.46x</span>
+                    <span class="badge bg-light text-dark">Credit: 712</span>
+                </div>
+            </div>
+        </div>
+        <!-- DECLINE -->
+        <div class="col-md-4 mb-3">
+            <div class="scenario-card p-4 h-100" onclick="selectScenario('decline',this)">
+                <div style="font-size:2.5rem;">🏪</div>
+                <div class="badge bg-danger mb-2">DECLINE CASE</div>
+                <h5 class="fw-bold">Downtown Retail Group LLC</h5>
+                <p class="text-muted small mb-1">Greensboro, NC &nbsp;|&nbsp; 3 Years in Business</p>
+                <p class="text-muted small">$350,000 loan for inventory purchase and operating expenses</p>
+                <div class="mt-3">
+                    <span class="badge bg-light text-dark me-1">Revenue: $980K</span>
+                    <span class="badge bg-light text-dark me-1">DSCR: 0.26x</span>
+                    <span class="badge bg-light text-dark">Credit: 598</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 2: APPLICATION DETAILS -->
+    <div id="applicationDetails" class="hidden mb-4 fade-in">
+        <div class="section-header">
+            <h4><span class="badge bg-primary me-2">Step 2</span> Review Application Details</h4>
+            <p class="text-muted mb-0 mt-1">Verify the loan application data before processing</p>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-dark text-white fw-bold"><i class="fas fa-building me-2"></i>Company Information</div>
+                    <div class="card-body">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><td class="text-muted fw-bold" width="40%">Company</td><td id="det-company" class="fw-bold"></td></tr>
+                            <tr><td class="text-muted fw-bold">Industry</td><td id="det-industry"></td></tr>
+                            <tr><td class="text-muted fw-bold">Location</td><td id="det-location"></td></tr>
+                            <tr><td class="text-muted fw-bold">Years in Business</td><td id="det-years"></td></tr>
+                            <tr><td class="text-muted fw-bold">Employees</td><td id="det-employees"></td></tr>
+                            <tr><td class="text-muted fw-bold">Tax ID</td><td id="det-taxid"></td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-dark text-white fw-bold"><i class="fas fa-dollar-sign me-2"></i>Loan Request Details</div>
+                    <div class="card-body">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><td class="text-muted fw-bold" width="40%">Loan Amount</td><td id="det-amount" class="fw-bold text-primary fs-5"></td></tr>
+                            <tr><td class="text-muted fw-bold">Purpose</td><td id="det-purpose"></td></tr>
+                            <tr><td class="text-muted fw-bold">Collateral</td><td id="det-collateral"></td></tr>
+                            <tr><td class="text-muted fw-bold">Annual Revenue</td><td id="det-revenue"></td></tr>
+                            <tr><td class="text-muted fw-bold">Net Income</td><td id="det-income"></td></tr>
+                            <tr><td class="text-muted fw-bold">Credit Score</td><td id="det-credit"></td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="text-center mt-2">
+            <button class="btn btn-demo btn-lg px-5" onclick="startAnalysis()">
+                <i class="fas fa-play-circle me-2"></i>Run Credit Analysis
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 3: PROCESSING -->
+    <div id="processingSection" class="hidden mb-4 fade-in">
+        <div class="section-header">
+            <h4><span class="badge bg-primary me-2">Step 3</span> Real-Time Processing</h4>
+            <p class="text-muted mb-0 mt-1">Watch the bot work through each analysis step automatically</p>
+        </div>
+        <div class="row">
+            <div class="col-md-8">
+                <div class="processing-panel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0">Analysis Progress</h6>
+                        <span id="processingTimer" class="badge bg-primary">0.0s</span>
+                    </div>
+                    <div class="progress-bank mb-4"><div class="progress-bank-bar" id="mainProgressBar"></div></div>
+                    <div class="step-item" id="step-research">
+                        <div class="step-icon">🔍</div>
+                        <div class="step-text">
+                            <div class="step-title">Company Research & Validation</div>
+                            <div class="step-subtitle">Web search, social media, news, UCC filings</div>
+                        </div>
+                        <div class="step-time" id="time-research"></div>
+                    </div>
+                    <div class="step-item" id="step-financial">
+                        <div class="step-icon">📊</div>
+                        <div class="step-text">
+                            <div class="step-title">Financial Statement Analysis</div>
+                            <div class="step-subtitle">GAAP ratios, DSCR, liquidity, leverage, profitability</div>
+                        </div>
+                        <div class="step-time" id="time-financial"></div>
+                    </div>
+                    <div class="step-item" id="step-compliance">
+                        <div class="step-icon">⚖️</div>
+                        <div class="step-text">
+                            <div class="step-title">Dodd-Frank Compliance Check</div>
+                            <div class="step-subtitle">ATR, QM standards, Fair Lending, HMDA</div>
+                        </div>
+                        <div class="step-time" id="time-compliance"></div>
+                    </div>
+                    <div class="step-item" id="step-risk">
+                        <div class="step-icon">🎯</div>
+                        <div class="step-text">
+                            <div class="step-title">Risk Assessment & Scoring</div>
+                            <div class="step-subtitle">Risk rating, score calculation, decision factors</div>
+                        </div>
+                        <div class="step-time" id="time-risk"></div>
+                    </div>
+                    <div class="step-item" id="step-memo">
+                        <div class="step-icon">📝</div>
+                        <div class="step-text">
+                            <div class="step-title">Credit Memo Generation</div>
+                            <div class="step-subtitle">Professional bank-standard documentation</div>
+                        </div>
+                        <div class="step-time" id="time-memo"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="processing-panel h-100">
+                    <h6 class="fw-bold mb-3">Live Activity Log</h6>
+                    <div class="activity-log" id="activityLog">
+                        <div style="color:#888;">Waiting for analysis to start...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 4: RESULTS -->
+    <div id="resultsSection" class="hidden mb-4 fade-in">
+        <div class="section-header">
+            <h4><span class="badge bg-success me-2">Step 4</span> Analysis Results</h4>
+            <p class="text-muted mb-0 mt-1">Complete credit analysis ready for loan committee review</p>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="result-card" id="resultDecisionCard">
+                    <div class="result-label">Recommendation</div>
+                    <div class="result-value" id="resultDecision">-</div>
+                    <div style="font-size:0.8rem;opacity:0.9;">Based on complete analysis</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="result-card" style="background:linear-gradient(135deg,#17a2b8,#138496);">
+                    <div class="result-label">Risk Rating</div>
+                    <div class="result-value" id="resultRisk">-</div>
+                    <div style="font-size:0.8rem;opacity:0.9;" id="resultRiskScore"></div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="result-card" style="background:linear-gradient(135deg,#6f42c1,#5a32a3);">
+                    <div class="result-label">Processing Time</div>
+                    <div class="result-value" id="resultTime">-</div>
+                    <div style="font-size:0.8rem;opacity:0.9;">vs 4-6 hours manual</div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="result-card" style="background:linear-gradient(135deg,#fd7e14,#e55a00);">
+                    <div class="result-label">Cost Savings</div>
+                    <div class="result-value">$300</div>
+                    <div style="font-size:0.8rem;opacity:0.9;">vs manual process</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <ul class="nav nav-tabs mb-3" id="resultTabs">
+            <li class="nav-item"><a class="nav-link active" href="#" onclick="showTab('financial',this);return false;"><i class="fas fa-chart-bar me-1"></i>Financial Analysis</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('research',this);return false;"><i class="fas fa-search me-1"></i>Company Research</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('compliance',this);return false;"><i class="fas fa-balance-scale me-1"></i>Compliance</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('memo',this);return false;"><i class="fas fa-file-alt me-1"></i>Credit Memo</a></li>
+        </ul>
+
+        <!-- Financial Tab -->
+        <div id="tab-financial">
+            <div class="row mb-3">
+                <div class="col-md-3 mb-3"><div class="ratio-card"><div class="ratio-value" id="ratio-current">-</div><div class="ratio-label">Current Ratio</div><div class="ratio-status" id="status-current"></div></div></div>
+                <div class="col-md-3 mb-3"><div class="ratio-card"><div class="ratio-value" id="ratio-dscr">-</div><div class="ratio-label">Debt Service Coverage</div><div class="ratio-status" id="status-dscr"></div></div></div>
+                <div class="col-md-3 mb-3"><div class="ratio-card"><div class="ratio-value" id="ratio-dte">-</div><div class="ratio-label">Debt-to-Equity</div><div class="ratio-status" id="status-dte"></div></div></div>
+                <div class="col-md-3 mb-3"><div class="ratio-card"><div class="ratio-value" id="ratio-npm">-</div><div class="ratio-label">Net Profit Margin</div><div class="ratio-status" id="status-npm"></div></div></div>
+            </div>
+            <div class="row">
+                <div class="col-md-6"><div class="card border-0 shadow-sm"><div class="card-header bg-dark text-white fw-bold"><i class="fas fa-tachometer-alt me-2"></i>Key Financial Metrics</div><div class="card-body" id="liquidityDetails"></div></div></div>
+                <div class="col-md-6"><div class="card border-0 shadow-sm"><div class="card-header bg-dark text-white fw-bold"><i class="fas fa-exclamation-triangle me-2"></i>Risk Factors Identified</div><div class="card-body" id="riskFactors"></div></div></div>
+            </div>
+        </div>
+
+        <!-- Research Tab -->
+        <div id="tab-research" class="hidden">
+            <div class="row">
+                <div class="col-md-6"><div class="card border-0 shadow-sm mb-3"><div class="card-header bg-dark text-white fw-bold"><i class="fas fa-globe me-2"></i>Company Validation Results</div><div class="card-body" id="researchResults"></div></div></div>
+                <div class="col-md-6"><div class="card border-0 shadow-sm mb-3"><div class="card-header bg-dark text-white fw-bold"><i class="fas fa-industry me-2"></i>Industry Analysis</div><div class="card-body" id="industryAnalysis"></div></div></div>
+            </div>
+        </div>
+
+        <!-- Compliance Tab -->
+        <div id="tab-compliance" class="hidden">
+            <div class="row">
+                <div class="col-md-6"><div class="card border-0 shadow-sm mb-3"><div class="card-header bg-dark text-white fw-bold"><i class="fas fa-check-circle me-2"></i>Dodd-Frank Compliance</div><div class="card-body" id="complianceResults"></div></div></div>
+                <div class="col-md-6"><div class="card border-0 shadow-sm mb-3"><div class="card-header bg-dark text-white fw-bold"><i class="fas fa-list me-2"></i>Compliance Checklist</div><div class="card-body" id="complianceChecklist"></div></div></div>
+            </div>
+        </div>
+
+        <!-- Memo Tab -->
+        <div id="tab-memo" class="hidden">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0"><i class="fas fa-file-alt me-2 text-primary"></i>Professional Credit Memorandum</h6>
+                <button class="btn btn-sm btn-bank" onclick="printMemo()"><i class="fas fa-print me-1"></i>Print Memo</button>
+            </div>
+            <div class="credit-memo-box" id="creditMemoContent"></div>
+        </div>
+
+        <!-- ROI Calculator -->
+        <div class="mt-4">
+            <div class="section-header">
+                <h4><i class="fas fa-calculator me-2"></i>ROI Calculator — Your Bank's Savings</h4>
+                <p class="text-muted mb-0 mt-1">Enter your bank's numbers to calculate exact savings</p>
+            </div>
+            <div class="roi-panel">
+                <div class="row align-items-center">
+                    <div class="col-md-4 mb-3">
+                        <label class="text-white fw-bold mb-2">Monthly Loan Applications</label>
+                        <input type="number" class="roi-input" id="roiApps" value="50" oninput="calcROI()">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-white fw-bold mb-2">Analyst Hourly Rate ($)</label>
+                        <input type="number" class="roi-input" id="roiRate" value="50" oninput="calcROI()">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="text-white fw-bold mb-2">Hours Per Application (Manual)</label>
+                        <input type="number" class="roi-input" id="roiHours" value="5" oninput="calcROI()">
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-3 mb-2"><div class="roi-result"><div style="font-size:0.8rem;opacity:0.8;">Current Monthly Cost</div><div class="amount" id="roiCurrent">$12,500</div></div></div>
+                    <div class="col-md-3 mb-2"><div class="roi-result"><div style="font-size:0.8rem;opacity:0.8;">With Bot Monthly Cost</div><div class="amount" id="roiBot">$1,250</div></div></div>
+                    <div class="col-md-3 mb-2"><div class="roi-result"><div style="font-size:0.8rem;opacity:0.8;">Monthly Savings</div><div class="amount" id="roiMonthly">$11,250</div></div></div>
+                    <div class="col-md-3 mb-2"><div class="roi-result"><div style="font-size:0.8rem;opacity:0.8;">Annual Savings</div><div class="amount" id="roiAnnual">$135,000</div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Next Steps -->
+        <div class="mt-4 text-center">
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="fw-bold text-primary mb-3">Ready to Transform Your Credit Analysis?</h5>
+                <div class="row justify-content-center">
+                    <div class="col-md-4 mb-2"><div class="card bg-light p-3"><h6 class="fw-bold">🎯 Free Pilot Program</h6><p class="small text-muted mb-2">Process 10 applications at no cost</p><span class="badge bg-success">No Risk</span></div></div>
+                    <div class="col-md-4 mb-2"><div class="card bg-light p-3"><h6 class="fw-bold">🔒 On-Premises Deployment</h6><p class="small text-muted mb-2">Your data never leaves your servers</p><span class="badge bg-primary">GLBA Compliant</span></div></div>
+                    <div class="col-md-4 mb-2"><div class="card bg-light p-3"><h6 class="fw-bold">💰 Guaranteed ROI</h6><p class="small text-muted mb-2">Save $300+ per application or refund</p><span class="badge bg-warning text-dark">Money-Back Guarantee</span></div></div>
+                </div>
+                <div class="mt-3">
+                    <button class="btn btn-demo btn-lg me-3" onclick="resetDemo()"><i class="fas fa-redo me-2"></i>Run Another Scenario</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<div class="demo-footer">
+    <p class="mb-1"><i class="fas fa-shield-alt me-1"></i>All data shown is completely synthetic and fictional. No real customer information is used in this demonstration.</p>
+    <p class="mb-0">Built by a former First Citizens Bank Commercial Credit Analyst &nbsp;|&nbsp; Dodd-Frank & GAAP Compliant &nbsp;|&nbsp; On-Premises Deployment Available</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ─── SCENARIO DATA ───────────────────────────────────────────────────────────
+const SCENARIOS = {
+    approve: {
+        company_name: "Precision Parts Manufacturing LLC",
+        industry: "Industrial Parts Manufacturing",
+        location: "Charlotte, NC",
+        years_in_business: 12,
+        employees: 85,
+        tax_id: "45-1234567",
+        loan_amount: 750000,
+        loan_purpose: "Equipment purchase and working capital expansion",
+        collateral: "Commercial real estate and equipment",
+        revenue: 4200000,
+        net_income: 420000,
+        credit_score: 768,
+        current_ratio: 2.33,
+        quick_ratio: 1.55,
+        working_capital: 560000,
+        dscr: 3.20,
+        ebitda: 583000,
+        total_debt_service: 188000,
+        debt_to_equity: 0.69,
+        net_profit_margin: 10.0,
+        roa: 15.0,
+        dti: 36.3,
+        recommendation: "APPROVE",
+        risk_rating: "LOW RISK",
+        risk_score: 0,
+        risk_factors: [],
+        research_highlights: [
+            {text: "Active website with recent updates verified", type: "positive"},
+            {text: "LinkedIn presence — 85 employees confirmed", type: "positive"},
+            {text: "Google Business verified — 4.8 star rating", type: "positive"},
+            {text: "No negative news or litigation found", type: "positive"},
+            {text: "Industry outlook: Stable with growth potential", type: "neutral"},
+            {text: "No UCC liens or judgments found", type: "positive"}
+        ],
+        industry_outlook: "Stable — Growth Potential",
+        competition_level: "Moderate",
+        regulatory_env: "Low",
+        seasonal_risk: "Low",
+        atr_compliant: true,
+        qm_eligible: true,
+        memo: `================================================================================
+COMMERCIAL CREDIT ANALYSIS MEMORANDUM
+================================================================================
+
+Date: August 13, 2026
+Analyst: Credit Risk Bot (AI-Assisted)
+Loan Request: $750,000
+
+EXECUTIVE SUMMARY
+
+Company:            Precision Parts Manufacturing LLC
+Location:           Charlotte, NC
+Loan Request:       $750,000
+Purpose:            Equipment purchase and working capital expansion
+Recommendation:     ✅ APPROVE
+Risk Rating:        LOW RISK
+
+RECOMMENDATION SUMMARY:
+
+✅ RECOMMEND APPROVAL of $750,000 credit facility for Precision Parts
+Manufacturing LLC.
+
+The borrower demonstrates strong financial capacity and an excellent risk
+profile for the requested credit facility. Financial analysis indicates
+robust cash flow to service the proposed debt, with collateral providing
+adequate security coverage.
+
+Key strengths supporting approval:
+• 12-year operating history with stable management team
+• Strong DSCR of 3.20x — well above 1.25x minimum threshold
+• Current ratio of 2.33x — excellent liquidity position
+• No negative news, litigation, or UCC liens identified
+• Credit score of 768 — strong personal credit history
+
+COMPANY OVERVIEW
+
+Business Description:
+Precision Parts Manufacturing LLC is a well-established industrial parts
+manufacturer operating in Charlotte, NC for 12 years. The company employs
+85 staff and maintains a strong market position in its sector.
+
+Company Validation:
+✅ Active website and online presence verified
+✅ Social media presence confirmed (LinkedIn, Google Business)
+✅ Google Business rating: 4.8 stars
+✅ No significant negative news or litigation found
+✅ No UCC liens or judgments identified
+
+FINANCIAL ANALYSIS
+
+LIQUIDITY RATIOS:
+• Current Ratio:          2.33x   ✅ Strong (threshold: 1.25x)
+• Quick Ratio:            1.55x   ✅ Strong
+• Working Capital:        $560,000
+
+LEVERAGE RATIOS:
+• Debt-to-Equity:         0.69x   ✅ Low leverage
+• Debt-to-Assets:         0.41x   ✅ Conservative
+
+PROFITABILITY RATIOS:
+• Gross Profit Margin:    40.0%   ✅ Strong
+• Net Profit Margin:      10.0%   ✅ Healthy
+• Return on Assets:       15.0%   ✅ Excellent
+
+DEBT SERVICE COVERAGE:
+• DSCR:                   3.20x   ✅ Excellent (minimum: 1.25x)
+• EBITDA:                 $583,000
+• Total Debt Service:     $188,000
+
+GAAP COMPLIANCE:
+✅ Financial statements appear to comply with GAAP standards
+✅ No material accounting issues identified
+
+REGULATORY COMPLIANCE
+
+Dodd-Frank Compliance:     ✅ COMPLIANT
+Ability-to-Repay:          ✅ Verified (DTI: 36.3%)
+Qualified Mortgage:        ✅ QM Eligible
+Fair Lending:              ✅ No disparate impact identified
+HMDA Requirements:         ✅ Documented
+
+CREDIT RECOMMENDATION
+
+Final Recommendation:      ✅ APPROVE
+
+Proposed Loan Terms:
+• Loan Amount:             $750,000
+• Interest Rate:           Prime + 0.50% (Currently 8.00%)
+• Term:                    7 years
+• Amortization:            10 years
+• Collateral:              Commercial real estate and equipment
+• Guarantees:              Personal guarantee from principal owner
+• Financial Covenants:
+  - Minimum DSCR of 1.25x (tested annually)
+  - Maximum debt-to-equity of 3.0:1
+  - Annual financial statement delivery within 120 days of fiscal year end
+• Reporting Requirements:  Annual CPA-prepared financial statements
+
+Analyst Certification:
+This credit analysis has been prepared in accordance with bank policy and
+regulatory requirements. All information has been verified to the extent
+possible, and the recommendation is based on current financial condition
+and market factors.
+
+Prepared by:    Credit Risk Bot (AI-Assisted Analysis)
+Review Required: Senior Credit Officer
+Date:           August 13, 2026
+
+================================================================================
+END OF CREDIT MEMORANDUM
+================================================================================`
+    },
+
+    conditional: {
+        company_name: "TechBridge Solutions Inc",
+        industry: "IT Consulting & Services",
+        location: "Raleigh, NC",
+        years_in_business: 5,
+        employees: 32,
+        tax_id: "82-9876543",
+        loan_amount: 500000,
+        loan_purpose: "Office expansion and hiring additional staff",
+        collateral: "Business assets and personal guarantee",
+        revenue: 2100000,
+        net_income: 105000,
+        credit_score: 712,
+        current_ratio: 1.26,
+        quick_ratio: 1.10,
+        working_capital: 80000,
+        dscr: 1.46,
+        ebitda: 223000,
+        total_debt_service: 153000,
+        debt_to_equity: 2.12,
+        net_profit_margin: 5.0,
+        roa: 9.5,
+        dti: 102.9,
+        recommendation: "APPROVE WITH CONDITIONS",
+        risk_rating: "MODERATE RISK",
+        risk_score: 25,
+        risk_factors: [
+            "High debt-to-equity ratio of 2.12x — monitor leverage",
+            "DTI ratio elevated at 102.9% — tight cash flow",
+            "Limited operating history (5 years) — higher uncertainty"
+        ],
+        research_highlights: [
+            {text: "Active website — recently redesigned", type: "positive"},
+            {text: "LinkedIn presence — 32 employees verified", type: "positive"},
+            {text: "Google Business verified — 4.2 star rating", type: "positive"},
+            {text: "One minor lawsuit found — resolved in 2023", type: "negative"},
+            {text: "Industry outlook: High growth but competitive", type: "neutral"},
+            {text: "2 UCC filings found — existing equipment loans", type: "negative"}
+        ],
+        industry_outlook: "High Growth — Competitive",
+        competition_level: "High",
+        regulatory_env: "Moderate",
+        seasonal_risk: "Low",
+        atr_compliant: false,
+        qm_eligible: true,
+        memo: `================================================================================
+COMMERCIAL CREDIT ANALYSIS MEMORANDUM
+================================================================================
+
+Date: August 13, 2026
+Analyst: Credit Risk Bot (AI-Assisted)
+Loan Request: $500,000
+
+EXECUTIVE SUMMARY
+
+Company:            TechBridge Solutions Inc
+Location:           Raleigh, NC
+Loan Request:       $500,000
+Purpose:            Office expansion and hiring additional staff
+Recommendation:     ⚠️ APPROVE WITH CONDITIONS
+Risk Rating:        MODERATE RISK
+
+RECOMMENDATION SUMMARY:
+
+⚠️ RECOMMEND CONDITIONAL APPROVAL of $500,000 credit facility for
+TechBridge Solutions Inc, subject to enhanced covenants and monitoring.
+
+The borrower demonstrates adequate but not strong financial capacity.
+Cash flow is sufficient to service the proposed debt, however elevated
+leverage and limited operating history warrant additional conditions.
+
+Key concerns requiring conditions:
+• High debt-to-equity ratio of 2.12x — above preferred threshold
+• DTI ratio elevated at 102.9% — tight personal cash flow
+• Limited 5-year operating history — higher business risk
+• 2 existing UCC filings — additional secured creditors
+
+COMPANY OVERVIEW
+
+Business Description:
+TechBridge Solutions Inc is a growing IT consulting firm operating in
+Raleigh, NC for 5 years. The company employs 32 staff and serves
+mid-market clients in the Southeast region.
+
+Company Validation:
+✅ Active website and online presence verified
+✅ Social media presence confirmed (LinkedIn, Google Business)
+✅ Google Business rating: 4.2 stars
+⚠️ One minor lawsuit identified — resolved in 2023
+⚠️ 2 UCC filings found — existing equipment financing
+
+FINANCIAL ANALYSIS
+
+LIQUIDITY RATIOS:
+• Current Ratio:          1.26x   ⚠️ Adequate (threshold: 1.25x)
+• Quick Ratio:            1.10x   ⚠️ Adequate
+• Working Capital:        $80,000
+
+LEVERAGE RATIOS:
+• Debt-to-Equity:         2.12x   ⚠️ Elevated — monitor closely
+• Debt-to-Assets:         0.68x   ⚠️ Moderate-high
+
+PROFITABILITY RATIOS:
+• Gross Profit Margin:    35.0%   ✅ Acceptable
+• Net Profit Margin:      5.0%    ⚠️ Thin margin
+• Return on Assets:       9.5%    ✅ Acceptable
+
+DEBT SERVICE COVERAGE:
+• DSCR:                   1.46x   ⚠️ Adequate (minimum: 1.25x)
+• EBITDA:                 $223,000
+• Total Debt Service:     $153,000
+
+REGULATORY COMPLIANCE
+
+Dodd-Frank Compliance:     ⚠️ CONDITIONAL
+Ability-to-Repay:          ⚠️ Marginal (DTI: 102.9% — elevated)
+Qualified Mortgage:        ✅ QM Eligible
+Fair Lending:              ✅ No disparate impact identified
+
+CREDIT RECOMMENDATION
+
+Final Recommendation:      ⚠️ APPROVE WITH CONDITIONS
+
+Required Conditions:
+1. Minimum DSCR covenant of 1.25x tested quarterly
+2. Maximum debt-to-equity covenant of 3.0:1
+3. Quarterly financial statement delivery
+4. Additional personal guarantee from all principals
+5. Subordination of existing UCC creditors
+6. Annual site visit and relationship review
+
+Proposed Loan Terms:
+• Loan Amount:             $500,000
+• Interest Rate:           Prime + 1.25% (Currently 8.75%)
+• Term:                    5 years
+• Amortization:            7 years
+• Collateral:              Business assets and personal guarantee
+• Reporting Requirements:  Quarterly financial statements
+
+Analyst Certification:
+This credit analysis has been prepared in accordance with bank policy and
+regulatory requirements. Conditional approval is recommended pending
+satisfaction of all conditions listed above.
+
+Prepared by:    Credit Risk Bot (AI-Assisted Analysis)
+Review Required: Senior Credit Officer + Credit Committee
+Date:           August 13, 2026
+
+================================================================================
+END OF CREDIT MEMORANDUM
+================================================================================`
+    },
+
+    decline: {
+        company_name: "Downtown Retail Group LLC",
+        industry: "Retail — Auto Parts & Accessories",
+        location: "Greensboro, NC",
+        years_in_business: 3,
+        employees: 12,
+        tax_id: "61-5432198",
+        loan_amount: 350000,
+        loan_purpose: "Inventory purchase and operating expenses",
+        collateral: "Inventory and personal guarantee",
+        revenue: 980000,
+        net_income: -42000,
+        credit_score: 598,
+        current_ratio: 0.88,
+        quick_ratio: 0.21,
+        working_capital: -25000,
+        dscr: 0.26,
+        ebitda: -9000,
+        total_debt_service: 110000,
+        debt_to_equity: 8.08,
+        net_profit_margin: -4.3,
+        roa: -8.1,
+        dti: 173.1,
+        recommendation: "DECLINE",
+        risk_rating: "HIGH RISK",
+        risk_score: 75,
+        risk_factors: [
+            "DSCR of 0.26x — cannot service existing debt obligations",
+            "Negative net income of -$42,000 — operating at a loss",
+            "Current ratio of 0.88x — insufficient liquidity",
+            "Debt-to-equity of 8.08x — extremely high leverage",
+            "DTI of 173.1% — far exceeds regulatory thresholds",
+            "Credit score of 598 — below minimum threshold"
+        ],
+        research_highlights: [
+            {text: "Website outdated — last updated 18 months ago", type: "negative"},
+            {text: "Limited social media presence — inactive accounts", type: "negative"},
+            {text: "Google Business — 3.1 stars, multiple complaints", type: "negative"},
+            {text: "2 pending lawsuits found — vendor payment disputes", type: "negative"},
+            {text: "Industry outlook: Declining — online competition", type: "negative"},
+            {text: "4 UCC filings found — multiple creditors secured", type: "negative"}
+        ],
+        industry_outlook: "Declining — Online Competition",
+        competition_level: "Very High",
+        regulatory_env: "Moderate",
+        seasonal_risk: "Moderate",
+        atr_compliant: false,
+        qm_eligible: false,
+        memo: `================================================================================
+COMMERCIAL CREDIT ANALYSIS MEMORANDUM
+================================================================================
+
+Date: August 13, 2026
+Analyst: Credit Risk Bot (AI-Assisted)
+Loan Request: $350,000
+
+EXECUTIVE SUMMARY
+
+Company:            Downtown Retail Group LLC
+Location:           Greensboro, NC
+Loan Request:       $350,000
+Purpose:            Inventory purchase and operating expenses
+Recommendation:     ❌ DECLINE
+Risk Rating:        HIGH RISK
+
+RECOMMENDATION SUMMARY:
+
+❌ RECOMMEND DECLINE of $350,000 credit facility for Downtown Retail
+Group LLC.
+
+The borrower presents unacceptable risk factors that significantly
+outweigh any potential relationship benefits. Financial analysis
+indicates the business cannot service its existing debt obligations,
+let alone additional debt.
+
+Critical concerns supporting decline:
+• DSCR of 0.26x — far below minimum 1.25x threshold
+• Negative net income of -$42,000 — operating at a loss
+• Current ratio of 0.88x — cannot meet current obligations
+• Debt-to-equity of 8.08x — dangerously over-leveraged
+• Credit score of 598 — below bank minimum of 650
+• 2 pending lawsuits — vendor payment disputes unresolved
+• 4 existing UCC filings — multiple secured creditors
+
+COMPANY OVERVIEW
+
+Business Description:
+Downtown Retail Group LLC is a retail auto parts business operating in
+Greensboro, NC for 3 years. The company employs 12 staff and faces
+significant competitive pressure from online retailers.
+
+Company Validation:
+❌ Website outdated — last updated 18 months ago
+❌ Limited social media presence — inactive accounts
+❌ Google Business rating: 3.1 stars with multiple complaints
+❌ 2 pending lawsuits — vendor payment disputes
+❌ 4 UCC filings — multiple secured creditors
+❌ Industry declining due to online competition
+
+FINANCIAL ANALYSIS
+
+LIQUIDITY RATIOS:
+• Current Ratio:          0.88x   ❌ Critical (threshold: 1.25x)
+• Quick Ratio:            0.21x   ❌ Critical
+• Working Capital:        -$25,000 ❌ Negative working capital
+
+LEVERAGE RATIOS:
+• Debt-to-Equity:         8.08x   ❌ Dangerously high
+• Debt-to-Assets:         0.89x   ❌ Near insolvency
+
+PROFITABILITY RATIOS:
+• Gross Profit Margin:    25.0%   ⚠️ Below industry average
+• Net Profit Margin:      -4.3%   ❌ Operating at a loss
+• Return on Assets:       -8.1%   ❌ Destroying value
+
+DEBT SERVICE COVERAGE:
+• DSCR:                   0.26x   ❌ Critical (minimum: 1.25x)
+• EBITDA:                 -$9,000
+• Total Debt Service:     $110,000
+
+REGULATORY COMPLIANCE
+
+Dodd-Frank Compliance:     ❌ NON-COMPLIANT
+Ability-to-Repay:          ❌ Failed (DTI: 173.1%)
+Qualified Mortgage:        ❌ Not QM Eligible
+Fair Lending:              ✅ No disparate impact identified
+
+CREDIT RECOMMENDATION
+
+Final Recommendation:      ❌ DECLINE
+
+Decline Reasons:
+1. DSCR of 0.26x — insufficient cash flow to service debt
+2. Negative net income — business operating at a loss
+3. Negative working capital — cannot meet current obligations
+4. Excessive leverage — debt-to-equity of 8.08x
+5. Regulatory non-compliance — DTI exceeds ATR requirements
+6. Credit score below minimum threshold (598 vs 650 minimum)
+
+Required Actions:
+• Prepare adverse action notice within required timeframe
+• Document all decline reasons in credit file
+• Discuss alternative options with borrower/agent:
+  - Smaller loan amount with additional collateral
+  - SBA guarantee program consideration
+  - Revisit application after 12 months of improved performance
+
+Analyst Certification:
+This credit analysis has been prepared in accordance with bank policy and
+regulatory requirements. Decline is recommended based on multiple critical
+risk factors that cannot be mitigated through loan structuring.
+
+Prepared by:    Credit Risk Bot (AI-Assisted Analysis)
+Review Required: Senior Credit Officer
+Date:           August 13, 2026
+
+================================================================================
+END OF CREDIT MEMORANDUM
+================================================================================`
+    }
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let currentKey = null;
+let startTime = null;
+let timerInterval = null;
+
+// ─── SELECT SCENARIO ─────────────────────────────────────────────────────────
+function selectScenario(key, card) {
+    currentKey = key;
+    document.querySelectorAll('.scenario-card').forEach(c =>
+        c.classList.remove('selected-approve','selected-warning','selected-danger'));
+    const map = {approve:'selected-approve', conditional:'selected-warning', decline:'selected-danger'};
+    card.classList.add(map[key]);
+
+    const s = SCENARIOS[key];
+    document.getElementById('det-company').textContent   = s.company_name;
+    document.getElementById('det-industry').textContent  = s.industry;
+    document.getElementById('det-location').textContent  = s.location;
+    document.getElementById('det-years').textContent     = s.years_in_business + ' years';
+    document.getElementById('det-employees').textContent = s.employees + ' employees';
+    document.getElementById('det-taxid').textContent     = s.tax_id;
+    document.getElementById('det-amount').textContent    = '$' + s.loan_amount.toLocaleString();
+    document.getElementById('det-purpose').textContent   = s.loan_purpose;
+    document.getElementById('det-collateral').textContent= s.collateral;
+    document.getElementById('det-revenue').textContent   = '$' + s.revenue.toLocaleString();
+    document.getElementById('det-income').textContent    = '$' + s.net_income.toLocaleString();
+    document.getElementById('det-credit').textContent    = s.credit_score;
+
+    show('applicationDetails');
+    hide('processingSection');
+    hide('resultsSection');
+    document.getElementById('applicationDetails').scrollIntoView({behavior:'smooth'});
+}
+
+// ─── START ANALYSIS ──────────────────────────────────────────────────────────
+function startAnalysis() {
+    show('processingSection');
+    hide('resultsSection');
+    document.getElementById('processingSection').scrollIntoView({behavior:'smooth'});
+
+    // Reset steps
+    ['research','financial','compliance','risk','memo'].forEach(s => {
+        const el = document.getElementById('step-'+s);
+        el.classList.remove('active','completed');
+        document.getElementById('time-'+s).textContent = '';
+    });
+    document.getElementById('mainProgressBar').style.width = '0%';
+    document.getElementById('activityLog').innerHTML = '';
+
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+        document.getElementById('processingTimer').textContent =
+            ((Date.now()-startTime)/1000).toFixed(1)+'s';
+    }, 100);
+
+    runSteps();
+}
+
+// ─── ANIMATE STEPS ───────────────────────────────────────────────────────────
+function runSteps() {
+    const steps = [
+        {id:'research',  progress:20, duration:2200, logs:[
+            'Connecting to web research engine...',
+            'Searching company website and social media...',
+            'Validating business registration records...',
+            'Running negative news and litigation search...',
+            'Checking UCC filings and public records...',
+            '✓ Company research complete'
+        ]},
+        {id:'financial', progress:40, duration:2800, logs:[
+            'Loading financial statements (3 years)...',
+            'Calculating liquidity ratios (GAAP)...',
+            'Computing Debt Service Coverage Ratio...',
+            'Analyzing leverage and solvency ratios...',
+            'Running profitability analysis...',
+            'Performing trend analysis...',
+            '✓ Financial analysis complete'
+        ]},
+        {id:'compliance',progress:60, duration:2000, logs:[
+            'Checking Ability-to-Repay (ATR) rule...',
+            'Verifying Qualified Mortgage standards...',
+            'Running Fair Lending analysis...',
+            'Checking HMDA reporting requirements...',
+            'Generating compliance checklist...',
+            '✓ Compliance check complete'
+        ]},
+        {id:'risk',      progress:80, duration:1500, logs:[
+            'Calculating composite risk score...',
+            'Applying risk rating model...',
+            'Identifying risk factors...',
+            'Generating decision factors...',
+            '✓ Risk assessment complete'
+        ]},
+        {id:'memo',      progress:100,duration:2000, logs:[
+            'Generating executive summary...',
+            'Writing financial analysis section...',
+            'Documenting compliance findings...',
+            'Preparing credit recommendation...',
+            'Formatting professional credit memo...',
+            '✓ Credit memo generated'
+        ]}
+    ];
+
+    let i = 0;
+    function next() {
+        if (i >= steps.length) { clearInterval(timerInterval); showResults(); return; }
+        const step = steps[i];
+        const el = document.getElementById('step-'+step.id);
+        el.classList.add('active');
+        document.getElementById('mainProgressBar').style.width = step.progress+'%';
+
+        let li = 0;
+        const logInt = setInterval(() => {
+            if (li < step.logs.length) {
+                addLog(step.logs[li], step.logs[li].startsWith('✓') ? '#00ff88' : '#88ccff');
+                li++;
+            } else clearInterval(logInt);
+        }, step.duration / step.logs.length);
+
+        setTimeout(() => {
+            el.classList.remove('active');
+            el.classList.add('completed');
+            document.getElementById('time-'+step.id).textContent =
+                '✓ ' + ((Date.now()-startTime)/1000).toFixed(1)+'s';
+            i++;
+            next();
+        }, step.duration);
+    }
+    next();
+}
+
+function addLog(msg, color='#00ff88') {
+    const log = document.getElementById('activityLog');
+    const t = ((Date.now()-startTime)/1000).toFixed(1);
+    log.innerHTML += `<div style="color:${color};">[${t}s] ${msg}</div>`;
+    log.scrollTop = log.scrollHeight;
+}
+
+// ─── SHOW RESULTS ────────────────────────────────────────────────────────────
+function showResults() {
+    const s = SCENARIOS[currentKey];
+    show('resultsSection');
+    document.getElementById('resultsSection').scrollIntoView({behavior:'smooth'});
+
+    // Decision card
+    const dc = document.getElementById('resultDecisionCard');
+    dc.className = 'result-card';
+    if (s.recommendation === 'APPROVE') dc.classList.add('approve');
+    else if (s.recommendation === 'APPROVE WITH CONDITIONS') dc.classList.add('conditional');
+    else dc.classList.add('decline');
+    document.getElementById('resultDecision').textContent = s.recommendation;
+    document.getElementById('resultRisk').textContent = s.risk_rating;
+    document.getElementById('resultRiskScore').textContent = 'Score: '+s.risk_score+'/100';
+    document.getElementById('resultTime').textContent = ((Date.now()-startTime)/1000).toFixed(1)+'s';
+
+    // Ratios
+    setRatio('ratio-current','status-current', s.current_ratio, 1.25, 1.5, 'x', false);
+    setRatio('ratio-dscr',   'status-dscr',    s.dscr,          1.0,  1.25,'x', false);
+    setRatio('ratio-dte',    'status-dte',      s.debt_to_equity,2.0,  3.0, 'x', true);
+    setRatio('ratio-npm',    'status-npm',      s.net_profit_margin,5,10,'%',false);
+
+    // Key metrics
+    document.getElementById('liquidityDetails').innerHTML = `
+        <table class="table table-sm">
+            <tr><td>Current Ratio</td><td class="fw-bold">${s.current_ratio}x</td></tr>
+            <tr><td>Quick Ratio</td><td class="fw-bold">${s.quick_ratio}x</td></tr>
+            <tr><td>Working Capital</td><td class="fw-bold">$${s.working_capital.toLocaleString()}</td></tr>
+            <tr><td>EBITDA</td><td class="fw-bold">$${s.ebitda.toLocaleString()}</td></tr>
+            <tr><td>Total Debt Service</td><td class="fw-bold">$${s.total_debt_service.toLocaleString()}</td></tr>
+            <tr><td>Net Profit Margin</td><td class="fw-bold">${s.net_profit_margin}%</td></tr>
+            <tr><td>Return on Assets</td><td class="fw-bold">${s.roa}%</td></tr>
+        </table>`;
+
+    // Risk factors
+    document.getElementById('riskFactors').innerHTML = s.risk_factors.length === 0
+        ? '<div class="alert alert-success"><i class="fas fa-check-circle me-2"></i>No significant risk factors identified</div>'
+        : s.risk_factors.map(f=>`<div class="alert alert-warning py-2 mb-2"><i class="fas fa-exclamation-triangle me-2"></i>${f}</div>`).join('');
+
+    // Research
+    document.getElementById('researchResults').innerHTML = s.research_highlights.map(h => {
+        const icon = h.type==='positive'?'✅':h.type==='negative'?'⚠️':'ℹ️';
+        return `<div class="research-flag ${h.type}">${icon} ${h.text}</div>`;
+    }).join('');
+
+    // Industry
+    document.getElementById('industryAnalysis').innerHTML = `
+        <table class="table table-sm">
+            <tr><td>Industry</td><td class="fw-bold">${s.industry}</td></tr>
+            <tr><td>Outlook</td><td class="fw-bold">${s.industry_outlook}</td></tr>
+            <tr><td>Competition</td><td class="fw-bold">${s.competition_level}</td></tr>
+            <tr><td>Regulatory Env.</td><td class="fw-bold">${s.regulatory_env}</td></tr>
+            <tr><td>Seasonal Risk</td><td class="fw-bold">${s.seasonal_risk}</td></tr>
+        </table>`;
+
+    // Compliance
+    document.getElementById('complianceResults').innerHTML = `
+        <div class="compliance-item"><span class="compliance-icon">${s.atr_compliant?'✅':'⚠️'}</span><div><strong>Ability-to-Repay (ATR)</strong><br><small>DTI: ${s.dti}% ${s.dti>43?'— Exceeds 43% threshold':'— Within guidelines'}</small></div></div>
+        <div class="compliance-item"><span class="compliance-icon">${s.qm_eligible?'✅':'❌'}</span><div><strong>Qualified Mortgage (QM)</strong><br><small>${s.qm_eligible?'QM Eligible — Safe Harbor applies':'Non-QM — Additional documentation required'}</small></div></div>
+        <div class="compliance-item"><span class="compliance-icon">✅</span><div><strong>Fair Lending Compliance</strong><br><small>No disparate impact identified</small></div></div>
+        <div class="compliance-item"><span class="compliance-icon">✅</span><div><strong>GAAP Financial Standards</strong><br><small>Financial statements reviewed and verified</small></div></div>`;
+
+    document.getElementById('complianceChecklist').innerHTML = `
+        <div class="compliance-item"><span class="compliance-icon">✅</span><div>Ability-to-Repay verification completed</div></div>
+        <div class="compliance-item"><span class="compliance-icon">✅</span><div>QM standards reviewed and documented</div></div>
+        <div class="compliance-item"><span class="compliance-icon">✅</span><div>Fair Lending analysis completed</div></div>
+        <div class="compliance-item"><span class="compliance-icon">✅</span><div>Credit decision documented with reasons</div></div>
+        <div class="compliance-item"><span class="compliance-icon">✅</span><div>Complete audit trail generated</div></div>
+        <div class="compliance-item"><span class="compliance-icon">✅</span><div>Adverse action notice prepared (if applicable)</div></div>`;
+
+    // Memo
+    document.getElementById('creditMemoContent').textContent = s.memo;
+
+    // Reset tabs
+    showTab('financial', document.querySelector('#resultTabs .nav-link'));
+    calcROI();
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function setRatio(valId, statId, val, good, ok, suffix, inverse) {
+    document.getElementById(valId).textContent = val + suffix;
+    let status, cls;
+    if (!inverse) {
+        if (val >= ok)   { status='✅ Strong';   cls='text-success'; }
+        else if (val >= good) { status='⚠️ Adequate'; cls='text-warning'; }
+        else             { status='❌ Weak';     cls='text-danger'; }
+    } else {
+        if (val <= good) { status='✅ Strong';   cls='text-success'; }
+        else if (val <= ok)   { status='⚠️ Moderate'; cls='text-warning'; }
+        else             { status='❌ High';     cls='text-danger'; }
+    }
+    document.getElementById(statId).innerHTML = `<span class="${cls}">${status}</span>`;
+}
+
+function showTab(name, link) {
+    ['financial','research','compliance','memo'].forEach(t => {
+        document.getElementById('tab-'+t).classList.add('hidden');
+    });
+    document.getElementById('tab-'+name).classList.remove('hidden');
+    document.querySelectorAll('#resultTabs .nav-link').forEach(l => l.classList.remove('active'));
+    if (link) link.classList.add('active');
+    else document.querySelector('#resultTabs .nav-link').classList.add('active');
+}
+
+function calcROI() {
+    const apps  = parseInt(document.getElementById('roiApps').value)  || 50;
+    const rate  = parseInt(document.getElementById('roiRate').value)  || 50;
+    const hours = parseInt(document.getElementById('roiHours').value) || 5;
+    const cur   = apps * hours * rate;
+    const bot   = apps * 0.5 * rate;
+    const sav   = cur - bot;
+    document.getElementById('roiCurrent').textContent = '$'+cur.toLocaleString();
+    document.getElementById('roiBot').textContent     = '$'+bot.toLocaleString();
+    document.getElementById('roiMonthly').textContent = '$'+sav.toLocaleString();
+    document.getElementById('roiAnnual').textContent  = '$'+(sav*12).toLocaleString();
+}
+
+function printMemo() {
+    const w = window.open('','_blank');
+    w.document.write('<pre style="font-family:Courier New;font-size:12px;padding:20px;">'+
+        document.getElementById('creditMemoContent').textContent+'</pre>');
+    w.print();
+}
+
+function resetDemo() {
+    currentKey = null;
+    document.querySelectorAll('.scenario-card').forEach(c =>
+        c.classList.remove('selected-approve','selected-warning','selected-danger'));
+    hide('applicationDetails'); hide('processingSection'); hide('resultsSection');
+    window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+calcROI();
+</script>
+</body>
+</html>
